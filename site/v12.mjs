@@ -59,10 +59,25 @@ function currentGeometry(){
  const markerTop=layout.markerDocTop-scrollPosition,storyBottom=markerTop+layout.storySpan;
  return {header:layout.header,markerTop,storySpan:layout.storySpan,pinHeight:layout.height,pinTop:enhanced?Math.min(Math.max(layout.header,markerTop),storyBottom-layout.height):markerTop};
 }
+// V26: the light-to-night passage paints through one composited layer per
+// surface (page, header, intro) instead of re-colouring every element on every
+// frame. Paper + night at opacity d equals the former per-channel mix exactly.
+// Text colours still switch only at their legibility thresholds.
+const shade=document.createElement('div');shade.className='surface-shade';shade.setAttribute('aria-hidden','true');shade.hidden=true;document.body.prepend(shade);
+const atmosphere=document.createElement('div');atmosphere.className='review-atmosphere';atmosphere.setAttribute('aria-hidden','true');atmosphere.hidden=true;document.body.prepend(atmosphere);
+let lastShade='';
+// Only these surfaces can be dark; the rest of the page keeps the paper palette.
+const paletteSurfaces=[header,story,install,dock];
 function setSurface(d){
- const palette=surfacePalette(d),key=palette.surface+palette.ink+palette.line;
- if(key!==lastSurface){lastSurface=key;for(const name of['surface','ink','muted','line'])root.style.setProperty('--'+name,palette[name]);root.style.colorScheme=palette.scheme;document.querySelector('meta[name="theme-color"]').content=palette.surface;}
+ const palette=surfacePalette(d),paper=surfacePalette(0),key=palette.ink+palette.muted+palette.line+palette.scheme;
+ if(key!==lastSurface){lastSurface=key;for(const surface of paletteSurfaces)for(const name of['ink','muted','line'])writeStyle(surface,'--'+name,palette[name]);if(root.style.colorScheme!==palette.scheme)root.style.colorScheme=palette.scheme;document.querySelector('meta[name="theme-color"]').content=palette.scheme==='dark'?surfacePalette(1).surface:paper.surface;}
+ const amount=clamp(d).toFixed(4);
+ if(amount!==lastShade){lastShade=amount;if(shade.hidden!==(amount==='0.0000'))shade.hidden=amount==='0.0000';shade.style.opacity=amount;writeStyle(header,'--header-shade',amount);writeStyle(intro,'--intro-shade',amount);}
  root.dataset.darkness=d.toFixed(5);
+}
+function setAtmosphere(value){
+ const amount=value.toFixed(5);
+ if(atmosphere.hidden!==(amount==='0.00000'))atmosphere.hidden=amount==='0.00000';writeStyle(atmosphere,'--review-atmosphere',amount);
 }
 function render(){
  if(!layout||disposed)return;
@@ -83,7 +98,7 @@ function render(){
  const shadow=mobile?[13,22,42,.17]:[17,26,57,.18];
  writeStyle(windowEl,'--native-shadow',enhanced&&phase.handoff?shadow[0]*phase.carrier+'px '+shadow[1]*phase.carrier+'px '+shadow[2]*phase.carrier+'px rgba(5,18,8,'+shadow[3]*phase.carrier+')':'0 '+20*(1-f.expand)+'px '+50*(1-f.expand)+'px rgba(5,18,8,'+.19*(1-f.expand)+')');
  writeStyle(windowEl,'--native-rotation',(f.rotation||0)+'deg');writeStyle(windowEl,'--carrier-opacity',String(enhanced&&phase.screen>=1?0:1));writeStyle(windowEl,'--handoff-screen',String(phase.screen));writeAttribute(windowEl,'aria-hidden',String(enhanced&&phase.screen>=1));writeStyle(windowEl,'--phone-lens-opacity',String(1-smooth(f.expand/.5)));writeStyle(windowEl,'--app-preview-opacity',String(1-smooth((f.expand-.04)/.38)));
- writeStyle(pin,'--scene-expansion',String(f.expand));writeStyle(pin,'--media-lift-y',-(f.lift||0)+'px');writeStyle(pin,'--road-opacity',String(f.car));writeStyle(intro,'--intro-opacity',String(f.intro));writeStyle(intro,'--intro-y',-18*(1-f.intro)+'px');intro.inert=f.intro<.05;
+ writeStyle(pin,'--scene-expansion',String(f.expand));writeStyle(pin,'--media-lift-y',-(f.lift||0)+'px');writeStyle(pin,'--road-opacity',String(f.car));writeStyle(intro,'--intro-opacity',String(f.intro));writeStyle(intro,'--intro-y',-18*(1-f.intro)+'px');if(intro.inert!==(f.intro<.05))intro.inert=f.intro<.05;
  writeStyle(pin,'--scroll-cue-opacity',String(enhanced?1-smooth((phase.rawHandoff-.35)/.22):1));
  writeStyle(pin,'--scroll-cue-visibility',enhanced&&phase.rawHandoff>=.57?'hidden':'visible');writeStyle(pin,'--scroll-cue-motion',enhanced&&phase.rawHandoff>=.57?'paused':'running');
  writeStyle(car,'--car-opacity',String(f.car));writeStyle(car,'--car-x',-30*(1-f.car)+'px');writeStyle(car,'--car-y',8*(1-f.car)+'px');
@@ -91,7 +106,7 @@ function render(){
  writeStyle(install,'--install-copy-events',phase.copy>.05?'auto':'none');
  const journeyDarkness=enhanced?backgroundDarkness(f.expand,phase.handoff,reduced()):reduced()?0:smooth((f.progress-.09)/.35)*(1-smooth(exit));
  const reviewAtmosphere=reviewDarkness({top:layout.reviewTop-scrollPosition,height:layout.reviewHeight,viewport:layout.viewport,header:layout.header});
- setSurface(journeyDarkness);writeStyle(root,'--review-atmosphere',reviewAtmosphere.toFixed(5));writeData('reviewAtmosphere',reviewAtmosphere.toFixed(5));writeData('reviewDarkness','0.00000');
+ setSurface(journeyDarkness);setAtmosphere(reviewAtmosphere);writeData('reviewAtmosphere',reviewAtmosphere.toFixed(5));writeData('reviewDarkness','0.00000');
  reviewEffect?.setVisible(!document.hidden&&layout.reviewTop-scrollPosition<layout.viewport&&layout.reviewTop+layout.reviewHeight-scrollPosition>layout.header);
  const hideDock=geometry.markerTop+layout.storySpan>layout.viewport*.2||layout.lastTop-scrollPosition<layout.viewport*.8;if(hideDock!==dockHidden){dockHidden=hideDock;dock.classList.toggle('dock-hidden',hideDock);dock.inert=hideDock;writeAttribute(dock,'aria-hidden',String(hideDock));}
  writeData('appProgress',f.progress.toFixed(5));writeData('motionState',cursor.snapshot().active?'active':'idle');writeData('motionFrames',String(++frames));writeData('motionClock',JSON.stringify(cursor.snapshot()));writeData('nativeExpansion',f.expand.toFixed(5));writeData('installProgress',installP.toFixed(5));writeData('handoffProgress',phase.handoff.toFixed(5));writeData('handoffRaw',phase.rawHandoff.toFixed(5));writeData('handoffScreen',phase.screen.toFixed(5));writeData('handoffEndpoint',JSON.stringify(end));writeData('handoffCarrier',JSON.stringify({x:f.x,y:f.y,width:f.width,height:f.height,rotation:f.rotation||0}));writeData('handoffFlowShift',flowShift.toFixed(3));writeData('openingLift',String(f.lift||0));writeData('handoffShell',phase.screen>=1?'app':'native');writeData('nativePlane',JSON.stringify(planeFrame));
@@ -129,5 +144,11 @@ document.addEventListener('focusin',event=>{if(event.target.closest?.('.app-inst
 addEventListener('pagehide',event=>{if(raf)cancelAnimationFrame(raf);raf=0;native?.setVisible(false);reviewEffect?.setVisible(false);if(!event.persisted){disposed=true;layoutObserver?.disconnect();native?.dispose();reviewEffect?.dispose();}});
 document.fonts?.ready.then(()=>{if(!disposed)measure(false);});
 document.querySelector('#year').textContent=new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'Europe/Sofia'}).format(new Date());let preferred='bg';try{preferred=localStorage.getItem('zeleni-site-language')||'bg';}catch{}language(preferred);
-if(new URL(location.href).searchParams.get('graphics')==='off')useFallback();else import('./native/presentation.mjs?v=22').then(async({mountNativePresentation})=>{const instance=await mountNativePresentation({host,reducedMotion:query});if(disposed){instance.dispose();return;}native=instance;lastNativeSize=layout.width+'x'+layout.height;const result=await native.whenReady;if(disposed||result.state==='disposed')return;if(result.state==='fallback'){useFallback();return;}ready=true;fallback.style.opacity='0';host.style.opacity='1';root.dataset.nativePresentation='ready';measure(true);}).catch(()=>{if(!disposed)useFallback();});
+// The street scene is drawn from frames rendered offline by the unchanged
+// native engine: no WebGL boot competes with the visitor's first swipes.
+// ?graphics=live mounts the real-time engine for comparison and review.
+const graphics=new URL(location.href).searchParams.get('graphics');
+function mountLiveGraphics(){const link=document.createElement('link');link.rel='stylesheet';link.href='/site/native/maplibre.css';document.head.append(link);return import('./native/presentation.mjs?v=22').then(({mountNativePresentation})=>mountNativePresentation({host,reducedMotion:query}));}
+function mountFrameGraphics(){return import('./native/frames.mjs?v=1').then(({mountFramePresentation})=>mountFramePresentation({host,reducedMotion:query}));}
+if(graphics==='off')useFallback();else(graphics==='live'?mountLiveGraphics():mountFrameGraphics()).then(async instance=>{if(disposed){instance.dispose();return;}native=instance;lastNativeSize=layout.width+'x'+layout.height;const result=await native.whenReady;if(disposed||result.state==='disposed')return;if(result.state==='fallback'){useFallback();return;}ready=true;fallback.style.opacity='0';host.style.opacity='1';root.dataset.nativePresentation='ready';measure(true);}).catch(()=>{if(!disposed)useFallback();});
 import('./reviews.mjs?v=16').then(({mountReviews})=>{if(disposed)return;reviewEffect=mountReviews({host:reviews,canvas:document.querySelector('#reviews-canvas'),reducedMotion:query});schedule();}).catch(()=>{});

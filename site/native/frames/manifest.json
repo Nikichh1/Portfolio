@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "count": 121,
+ "attribution": "© OpenStreetMap contributors · АГКК · Overture · Copernicus information (adapted)",
+ "sets": {
+  "portrait": {
+   "width": 768,
+   "height": 1603,
+   "path": "portrait-1/",
+   "ext": "webp",
+   "bytes": 2508898
+  },
+  "landscape": {
+   "width": 1920,
+   "height": 1080,
+   "path": "landscape-1/",
+   "ext": "webp",
+   "bytes": 3743764
+  }
+ },
+ "provenance": {
+  "kind": "offline_render_of_site_native_presentation",
+  "source": "native/presentation.mjs (unchanged camera path, route.json, model.glb, tiles)",
+  "renderer": "marketing/tools/site-frames/capture-frames.cjs in headless Chrome 158, supersampled 2.5x portrait (412x860 CSS) and 2x landscape (1440x810 CSS), Lanczos downscale, WebP q85",
+  "rendered": "2026-11-29",
+  "progress": "frame i shows setProgress(i/120)",
+  "route": "synthetic demonstration route, not a recorded ride"
+ }
+}

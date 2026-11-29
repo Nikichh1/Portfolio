@@ -176,7 +176,7 @@ export function mountReviews({canvas, host, reducedMotion}) {
     });
     context.restore();
     host.style?.setProperty('--review-line-phase',String(value));
-    document.documentElement?.style?.setProperty('--review-colour-phase',String(value));
+    (document.querySelector?.('.review-atmosphere')||document.documentElement)?.style?.setProperty('--review-colour-phase',String(value));
     canvas.dataset.reviewFrames = String(++paintedFrames);
   }
   function tick(now) {

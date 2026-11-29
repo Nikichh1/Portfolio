@@ -1,0 +1,11 @@
+/* V26: smooth scrolling on older phones. The light-to-night passage and the
+   review atmosphere are composited layers whose opacity changes repaint
+   nothing and restyle one element, instead of the whole page per frame. */
+.surface-shade{position:fixed;inset:0;z-index:-1;background:#070a09;opacity:0;pointer-events:none;will-change:opacity}
+.review-atmosphere{will-change:opacity}
+.site-header{isolation:isolate}
+.site-header:before{content:"";position:absolute;inset:0;z-index:-1;background:#070a09;opacity:var(--header-shade,0);pointer-events:none}
+.product-intro .button-outline{background:linear-gradient(rgba(7,10,9,var(--intro-shade,0)),rgba(7,10,9,var(--intro-shade,0))),var(--surface)}
+.site-header[data-mobile-menu-open] .main-nav{background:linear-gradient(rgba(7,10,9,var(--header-shade,0)),rgba(7,10,9,var(--header-shade,0))),var(--surface)}
+.product-intro .button-outline:hover{background:linear-gradient(rgba(7,10,9,var(--intro-shade,0)),rgba(7,10,9,var(--intro-shade,0))),var(--line)}
+.site-header:before{will-change:opacity}
